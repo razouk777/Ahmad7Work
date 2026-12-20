@@ -450,9 +450,23 @@
         .sfg-guide-box ol{padding-right:18px;margin:6px 0}
         .sfg-guide-box li{margin-bottom:4px}
         .sfg-guide-box code{color:var(--accent);direction:ltr;unicode-bidi:isolate;font-size:.62rem}
+        .sfg-guide-box a{color:var(--accent);text-decoration:underline}
         .sfg-guide-box p{margin:6px 0}
         .sfg-guide-note{color:var(--text-muted);font-size:.62rem}
         .sync-form-group select{margin-bottom:6px}
+        .sync-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:220;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto;backdrop-filter:blur(3px)}
+        .sync-modal-overlay.open{display:flex}
+        .sync-modal{background:var(--surface);border:1px solid var(--border-light);border-radius:var(--radius);width:100%;max-width:460px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:syncModalIn .22s ease}
+        @keyframes syncModalIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+        .sync-modal-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);flex-shrink:0}
+        .sync-modal-head i{color:var(--accent)}
+        .sync-modal-head h4{flex:1;font-size:.95rem;color:var(--text);margin:0}
+        .sync-modal-close{width:32px;height:32px;border:1px solid var(--border);background:var(--card);border-radius:6px;color:var(--text-secondary);cursor:pointer;font-size:1rem;transition:var(--transition);flex-shrink:0;font-family:inherit}
+        .sync-modal-close:hover{border-color:var(--danger);color:var(--danger)}
+        .sync-modal-body{padding:14px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+        .sync-form-group{margin:0;padding:0;background:none;border:none;border-radius:0;font-size:.72rem;display:block}
+        .sfg-close-x{margin-top:12px;width:100%;padding:9px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text-secondary);font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit}
+        .sfg-close-x:hover{border-color:var(--accent);color:var(--accent)}
         .num-ltr{direction:ltr;unicode-bidi:isolate}
         .select-row input[type="radio"]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
 
@@ -520,47 +534,6 @@
     </div>
     <div class="backup-chip" onclick="restoreAutoBackup()" title="النقر = استعادة آخر نسخة تلقائية"><i class="fas fa-shield-halved"></i><span id="backupChipText">لا نسخة تلقائية بعد</span></div>
     <div class="sync-chip" id="syncChip" onclick="toggleSyncForm()" title="إعدادات المزامنة السحابية للفريق"><span class="sc-dot"></span><span id="syncChipText">المزامنة السحابية: غير مفعّلة</span></div>
-    <div class="sync-form-group" id="syncForm">
-        <label><i class="fas fa-cloud" style="color:var(--accent);margin-left:4px"></i> مزامنة الفريق — اختر السحابة</label>
-        <select id="syncMode" onchange="syncModeChanged()" style="margin-bottom:8px">
-            <option value="github" selected>⭐ GitHub — يعمل بدون VPN (موصى به)</option>
-            <option value="firebase">🔥 Firebase — إذا كان متاحاً عندك</option>
-        </select>
-        <input type="text" id="syncRoomId" placeholder="اسم القاعة المشتركة (مثال: Academc7Team)" autocomplete="off">
-        <input type="password" id="syncSecret" placeholder="كلمة سر القاعة (اختياري لكن مستحسن)" autocomplete="off" style="margin-top:6px">
-        <div id="ghFields" style="margin-top:8px">
-            <input type="text" id="ghUser" placeholder="اسم مستخدم GitHub (مثال: razouk777)" autocomplete="off">
-            <input type="text" id="ghRepo" placeholder="اسم المستودع أو رابطه (مثال: Ahmad7Work)" autocomplete="off" style="margin-top:6px">
-            <input type="password" id="ghToken" placeholder="GitHub Token (github_pat_...)" dir="ltr" autocomplete="off" style="margin-top:6px">
-            <input type="text" id="ghFile" placeholder="اسم ملف البيانات (اختياري — افتراضي: sync/قاعتك.json)" autocomplete="off" style="margin-top:6px">
-        </div>
-        <div id="fbFields" style="display:none;margin-top:8px">
-            <input type="text" id="syncDbUrl" placeholder="رابط قاعدة Firebase (اتركه فارغاً لاستخدام المدمج)" dir="ltr" style="text-align:left;font-size:.68rem" autocomplete="off">
-        </div>
-        <div class="sfg-actions">
-            <button class="sfg-connect" id="syncConnectBtn" onclick="cloudConnect()">تفعيل المزامنة</button>
-            <button class="sfg-disconnect" id="syncDisconnectBtn" onclick="cloudDisconnect()" style="display:none">إيقاف</button>
-        </div>
-        <div class="sfg-actions" style="margin-top:6px">
-            <button class="sfg-diag" onclick="cloudDiagnose()">تشخيص الاتصال</button>
-            <button class="sfg-guide" onclick="toggleSetupGuide()">دليل الإعداد</button>
-        </div>
-        <div id="setupGuide" class="sfg-guide-box" style="display:none">
-            <strong>كيف تصنع GitHub Token؟ (دقيقتان)</strong>
-            <ol>
-                <li>سجّل الدخول إلى GitHub.com من المتصفح.</li>
-                <li>اذهب إلى: <code>Settings → Developer settings → Personal access tokens → Fine-grained tokens</code> ثم <strong>Generate new token</strong>.</li>
-                <li>اسم التوكن: أي اسم (مثال: <code>munassiq-sync</code>). مدة الصلاحية: اختر الأطول المتاح.</li>
-                <li>في <strong>Repository access</strong> اختر <strong>Only select repositories</strong> ثم حدّد مستودع هذا الموقع.</li>
-                <li>في <strong>Permissions → Repository permissions</strong> اجعل <strong>Contents</strong> = <strong>Read and write</strong> (والباقي كما هو).</li>
-                <li>اضغط <strong>Generate token</strong> وانسخ التوكن فوراً (يبدأ بـ <code>github_pat_</code>) والصقه في حقل التوكن أعلاه.</li>
-            </ol>
-            <strong>كيف تشارك فريقك؟</strong>
-            <p>أرسل لهم رابط الموقع + اسم القاعة + كلمة سر القاعة. كل من أدخل نفسها يرى نفس البيانات ويُحفظ عمل الجميع في مكان واحد. البيانات تُشفَّر (AES-GCM) قبل رفعها، واسم القاعة وكلمة السر هما مفتاح فك التشفير.</p>
-            <p class="sfg-guide-note">ملاحظة: التوكن يبقى في متصفحك فقط (localStorage) ولا يُرسل لأي جهة غير GitHub.</p>
-        </div>
-        <div class="sfg-hint">عند التفعيل تُحفظ البيانات مشفّرة في السحابة التي اخترتها ويشاركها كل من يستخدم نفس اسم القاعة وكلمة السر. وضع GitHub يعمل من سوريا بدون VPN لأن GitHub غير محجوب، بينما خوادم Firebase كثيراً ما تكون غير متاحة من الشبكات السورية.</div>
-    </div>
     <div class="sidebar-danger-zone"><button onclick="confirmDeleteAll()"><i class="fas fa-trash-alt"></i>مسح جميع البيانات</button></div>
 </aside>
 <div class="main">
@@ -604,6 +577,63 @@
 
 <div class="modal-overlay" id="noteModal"><div class="modal" style="max-width:560px"><div class="modal-header"><h3 id="noteModalTitle">ملاحظة جديدة</h3><button class="modal-close" onclick="closeNoteModal()" aria-label="إغلاق نافذة الملاحظة"><i class="fas fa-times"></i></button></div><div class="modal-body" id="noteModalBody"></div><div class="modal-footer"><div class="modal-footer-right"><button class="btn btn-secondary" onclick="closeNoteModal()">إلغاء</button><button class="btn btn-primary" onclick="saveNoteEntry()"><i class="fas fa-check"></i>حفظ</button></div></div></div></div>
 
+    <div class="sync-modal-overlay" id="syncModalOv" onclick="if(event.target===this)syncModalClose()">
+        <div class="sync-modal" role="dialog" aria-label="إعدادات مزامنة الفريق">
+            <div class="sync-modal-head">
+                <i class="fas fa-cloud"></i>
+                <h4>مزامنة الفريق</h4>
+                <button type="button" class="sync-modal-close" onclick="syncModalClose()" title="إغلاق"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="sync-modal-body">
+            <div class="sync-form-group" id="syncForm">
+        <label><i class="fas fa-cloud" style="color:var(--accent);margin-left:4px"></i> اختر السحابة</label>
+        <select id="syncMode" onchange="syncModeChanged()" style="margin-bottom:8px">
+            <option value="github" selected>⭐ GitHub — يعمل بدون VPN (موصى به)</option>
+            <option value="firebase">🔥 Firebase — إذا كان متاحاً عندك</option>
+        </select>
+        <input type="text" id="syncRoomId" placeholder="اسم القاعة المشتركة (مثال: Academc7Team)" autocomplete="off">
+        <input type="password" id="syncSecret" placeholder="كلمة سر القاعة (اختياري لكن مستحسن)" autocomplete="off" style="margin-top:6px">
+        <div id="ghFields" style="margin-top:8px">
+            <input type="text" id="ghUser" placeholder="اسم مستخدم GitHub (مثال: razouk777)" autocomplete="off">
+            <input type="text" id="ghRepo" placeholder="اسم المستودع أو رابطه (مثال: Ahmad7Work)" autocomplete="off" style="margin-top:6px">
+            <input type="password" id="ghToken" placeholder="GitHub Token (ghp_... أو github_pat_...)" dir="ltr" autocomplete="off" style="margin-top:6px">
+            <input type="text" id="ghFile" placeholder="اسم ملف البيانات (اختياري — اتركه فارغاً)" autocomplete="off" style="margin-top:6px">
+        </div>
+        <div id="fbFields" style="display:none;margin-top:8px">
+            <input type="text" id="syncDbUrl" placeholder="رابط قاعدة Firebase (اتركه فارغاً لاستخدام المدمج)" dir="ltr" style="text-align:left;font-size:.68rem" autocomplete="off">
+        </div>
+        <div class="sfg-actions">
+            <button class="sfg-connect" id="syncConnectBtn" onclick="cloudConnect()">تفعيل المزامنة</button>
+            <button class="sfg-disconnect" id="syncDisconnectBtn" onclick="cloudDisconnect()" style="display:none">إيقاف</button>
+        </div>
+        <div class="sfg-actions" style="margin-top:6px">
+            <button class="sfg-diag" onclick="cloudDiagnose()">تشخيص الاتصال</button>
+            <button class="sfg-guide" onclick="toggleSetupGuide()">دليل الإعداد</button>
+        </div>
+        <div id="setupGuide" class="sfg-guide-box" style="display:none">
+            <strong>أسهل طريقة: توكن كلاسيكي بخطوتين</strong>
+            <ol>
+                <li>افتح هذا الرابط (يأخذك لصفحة إنشاء التوكن مباشرة):<br><a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener">github.com/settings/tokens/new</a></li>
+                <li>اكتب أي اسم في حقل <strong>Note</strong> (مثال: <code>munassiq</code>)، ثم انزل وعلّم مجموعة <code>repo</code> (أول مجموعة في القائمة)، ثم اضغط الزر الأخضر <strong>Generate token</strong> أسفل الصفحة.</li>
+                <li>انسخ التوكن فوراً (يبدأ بـ <code>ghp_</code>) — يظهر مرة واحدة فقط — والصقه في حقل التوكن أعلاه.</li>
+            </ol>
+            <strong>طريقة بديلة (Fine-grained) برابط مباشر</strong>
+            <ol>
+                <li>افتح: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+                <li>المدة: اختر الأطول. في <strong>Repository access</strong> اختر <strong>Only select repositories</strong> وحدّد مستودع الموقع. في <strong>Permissions → Contents</strong> اجعلها <strong>Read and write</strong>. ثم <strong>Generate token</strong>.</li>
+            </ol>
+            <p>للوصول يدويًا: من أي صفحة في GitHub اضغط صورتك أعلى اليمين ← <code>Settings</code> ← انزل في القائمة اليسرى إلى آخر قسم <code>Developer settings</code> ← <code>Personal access tokens</code>.</p>
+            <strong>كيف تشارك فريقك؟</strong>
+            <p>أرسل لهم رابط الموقع + اسم القاعة + كلمة سر القاعة. كل من أدخل نفسها يرى نفس البيانات. البيانات تُشفَّر (AES-256) قبل الرفع، واسم القاعة وكلمة السر هما مفتاح فك التشفير.</p>
+            <p>قائمة توكناتك (لحذف أي توكن لاحقاً): <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a></p>
+            <p class="sfg-guide-note">ملاحظة: التوكن يبقى في متصفحك فقط (localStorage) ولا يُرسل لأي جهة غير GitHub.</p>
+        </div>
+        <div class="sfg-hint">عند التفعيل تُحفظ البيانات مشفّرة في السحابة التي اخترتها ويشاركها كل من يستخدم نفس اسم القاعة وكلمة السر. وضع GitHub يعمل من سوريا بدون VPN، بينما خوادم Firebase كثيراً ما تكون غير متاحة من الشبكات السورية.</div>
+            </div>
+            <button type="button" class="sfg-close-x" onclick="syncModalClose()">إغلاق</button>
+            </div>
+        </div>
+    </div>
 <div class="confirm-overlay" id="confirmDialog"><div class="confirm-box" id="confirmBox"><i class="fas fa-exclamation-triangle" style="color:var(--warning)" id="confirmIcon"></i><h4 id="confirmTitle"></h4><p id="confirmMsg"></p><div id="confirmExtra"></div><div class="confirm-btns"><button class="btn btn-secondary btn-sm" onclick="closeConfirm()">إلغاء</button><button class="btn btn-danger btn-sm" id="confirmBtn">تأكيد</button></div></div></div>
 <div class="toast-container" id="toastContainer"></div>
 
@@ -628,7 +658,9 @@ function cloudRoomId(){const r=(cloud.room||'').trim();const s=(cloud.secret||''
 function cloudRoom(){return 'rooms/'+cloudRoomId()}
 function cloudSetStatus(cls,txt){const chip=document.getElementById('syncChip');const t=document.getElementById('syncChipText');if(chip){chip.className='sync-chip'+(cls?' '+cls:'')}if(t)t.textContent=txt}
 function cloudToast(txt,typ){showToast(txt,typ||'info')}
-function toggleSyncForm(){const f=document.getElementById('syncForm');if(!f)return;if(!f.classList.contains('open')){if(!cloud.connected){const c=cloudGetCfg();if(c.room)document.getElementById('syncRoomId').value=c.room;if(c.secret)document.getElementById('syncSecret').value=c.secret;if(c.customDb)document.getElementById('syncDbUrl').value=c.customDb;if(c.mode)syncSetMode(c.mode);if(c.ghUser)document.getElementById('ghUser').value=c.ghUser;if(c.ghRepo)document.getElementById('ghRepo').value=c.ghRepo;if(c.ghToken)document.getElementById('ghToken').value=c.ghToken;if(c.ghFile)document.getElementById('ghFile').value=c.ghFile}f.classList.add('open')}else f.classList.remove('open')}
+function toggleSyncForm(){const ov=document.getElementById('syncModalOv');if(!ov)return;if(!ov.classList.contains('open')){const c=cloudGetCfg();if(!cloud.connected){if(c.room)document.getElementById('syncRoomId').value=c.room;if(c.secret)document.getElementById('syncSecret').value=c.secret;if(c.customDb)document.getElementById('syncDbUrl').value=c.customDb;if(c.mode)syncSetMode(c.mode);if(c.ghUser)document.getElementById('ghUser').value=c.ghUser;if(c.ghRepo)document.getElementById('ghRepo').value=c.ghRepo;if(c.ghToken)document.getElementById('ghToken').value=c.ghToken;if(c.ghFile)document.getElementById('ghFile').value=c.ghFile}else{syncSetMode(cloud.mode)}ov.classList.add('open')}else syncModalClose()}
+function syncModalClose(){const ov=document.getElementById('syncModalOv');if(ov)ov.classList.remove('open')}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){const cd=document.getElementById('confirmDialog');if(cd&&cd.classList.contains('open'))return;const mo=document.getElementById('syncModalOv');if(mo&&mo.classList.contains('open'))syncModalClose()}})
 function syncSetMode(m){cloud.mode=m;const sel=document.getElementById('syncMode');if(sel)sel.value=m;const g=document.getElementById('ghFields');const b=document.getElementById('fbFields');if(g)g.style.display=m==='github'?'':'none';if(b)b.style.display=m==='firebase'?'':'none'}
 function syncModeChanged(){syncSetMode(document.getElementById('syncMode').value)}
 function toggleSetupGuide(){const g=document.getElementById('setupGuide');if(g)g.style.display=g.style.display==='none'?'':'none'}
@@ -659,11 +691,11 @@ async function fbPut(text){const r=await fetchT(fbBase()+'/'+cloudRoom()+'/data.
 function cloudStoreGet(){return cloud.mode==='github'?ghGet():fbGet()}
 function cloudStorePut(text){return cloud.mode==='github'?ghPut(text):fbPut(text)}
 function cloudConnect(){const room=document.getElementById('syncRoomId').value.trim();if(!room){cloudToast('أدخل اسم القاعة المشتركة','error');return}cloud.room=room;cloud.secret=document.getElementById('syncSecret').value.trim();syncSetMode((document.getElementById('syncMode')||{}).value||'github');if(cloud.mode==='github'){let u=(document.getElementById('ghUser').value||'').trim();let rp=(document.getElementById('ghRepo').value||'').trim();const pu=ghParseField(u),pr=ghParseField(rp);if(pu){u=pu.u;rp=pu.r}else if(pr){u=u||pr.u;rp=pr.r}if(!u||!rp){cloudToast('أدخل اسم مستخدم GitHub واسم المستودع — أو الصق رابط المستودع كاملاً في حقل المستودع','error');return}cloud.ghUser=u;cloud.ghRepo=rp;cloud.ghToken=(document.getElementById('ghToken').value||'').trim();cloud.ghFile=(document.getElementById('ghFile').value||'').trim();cloud.ghSha=null;if(!cloud.ghToken){cloudToast('أدخل GitHub Token — خطوات صنعه في "دليل الإعداد" داخل النموذج','error');return}if(!/^(ghp_|github_pat_|gho_)/.test(cloud.ghToken)){cloudToast('التوكن لا يبدو صحيحاً — يبدأ عادة بـ github_pat_ أو ghp_ (انسخه كاملاً بدون فراغات)','error');return}}else{const dbu=((document.getElementById('syncDbUrl')||{}).value||'').trim();cloud.customDb=dbu?cloudNormalizeDbUrl(dbu):'';if(dbu&&!cloud.customDb){cloudToast('الرابط غير صحيح — الأفضل اترك الحقل فارغاً ليُستخدم الرابط المدمج','error');return}}cloudSaveCfg();cloudStart(true)}
-async function cloudStart(fresh){cloudStopPoll();cloud.connected=true;document.getElementById('syncConnectBtn').style.display='none';document.getElementById('syncDisconnectBtn').style.display='';document.getElementById('syncForm').classList.add('open');cloudSetStatus('busy','جارٍ الاتصال...');try{if(cloud.mode==='github'){const rr=await ghApi('/repos/'+encodeURIComponent(cloud.ghUser)+'/'+encodeURIComponent(cloud.ghRepo),{method:'GET'});if(rr.status===401)throw Object.assign(new Error('التوكن غير صالح أو منتهي — أعد إنشاءه من "دليل الإعداد"'),{fatal:true});if(rr.status===404)throw Object.assign(new Error('المستودع غير موجود أو التوكن لا يراه — تأكد من اسم المستخدم والمستودع ومن تحديد المستودع داخل صلاحيات التوكن'),{fatal:true});if(!rr.ok)throw Object.assign(new Error(ghErrText(rr.status)),{fatal:true});const rj=await rr.json();cloud.ghBranch=rj.default_branch||'main'}const text=await cloudStoreGet();let v=null;if(text){try{v=await cloudDec(text)}catch(e){throw Object.assign(new Error('فشل فك التشفير — تأكد أن اسم القاعة وكلمة السر مطابقان تماماً لمن أنشأ الغرفة (حتى حالة الأحرف)'),{fatal:true})}}cloud._lastText=text;cloud._lastApplied=(v&&v.orders)?v:null;const localCount=state.orders.length;if(v&&v.orders&&v.orders.length){if(localCount===0){cloudApplyRemote(v)}else if(JSON.stringify(v)!==JSON.stringify(cloudPayload())){cloudMergePrompt(v)}else{cloudSetStatus('on','مزامنة مفعّلة — '+cloud.room)}}else{if(localCount>0){await cloudPush()}else{cloudSetStatus('on','مزامنة مفعّلة — القاعة فارغة')}}cloudSaveCfg();cloudStartPoll()}catch(e){cloud.connected=false;cloudSetStatus('err','فشل الاتصال — '+(e&&e.message?e.message.slice(0,70):''));cloudToast('فشل الاتصال: '+(e&&e.message?e.message:'تعذر الوصول للشبكة'),'error');if(cloud.mode==='github'&&!(e&&e.fatal))cloudToast('تلميح: افتح "دليل الإعداد" داخل نموذج المزامنة وتأكد من خطوات التوكن','info')}}
+async function cloudStart(fresh){cloudStopPoll();cloud.connected=true;document.getElementById('syncConnectBtn').style.display='none';document.getElementById('syncDisconnectBtn').style.display='';cloudSetStatus('busy','جارٍ الاتصال...');try{if(cloud.mode==='github'){const rr=await ghApi('/repos/'+encodeURIComponent(cloud.ghUser)+'/'+encodeURIComponent(cloud.ghRepo),{method:'GET'});if(rr.status===401)throw Object.assign(new Error('التوكن غير صالح أو منتهي — أعد إنشاءه من "دليل الإعداد"'),{fatal:true});if(rr.status===404)throw Object.assign(new Error('المستودع غير موجود أو التوكن لا يراه — تأكد من اسم المستخدم والمستودع ومن تحديد المستودع داخل صلاحيات التوكن'),{fatal:true});if(!rr.ok)throw Object.assign(new Error(ghErrText(rr.status)),{fatal:true});const rj=await rr.json();cloud.ghBranch=rj.default_branch||'main'}const text=await cloudStoreGet();let v=null;if(text){try{v=await cloudDec(text)}catch(e){throw Object.assign(new Error('فشل فك التشفير — تأكد أن اسم القاعة وكلمة السر مطابقان تماماً لمن أنشأ الغرفة (حتى حالة الأحرف)'),{fatal:true})}}cloud._lastText=text;cloud._lastApplied=(v&&v.orders)?v:null;const localCount=state.orders.length;if(v&&v.orders&&v.orders.length){if(localCount===0){cloudApplyRemote(v)}else if(JSON.stringify(v)!==JSON.stringify(cloudPayload())){cloudMergePrompt(v)}else{cloudSetStatus('on','مزامنة مفعّلة — '+cloud.room)}}else{if(localCount>0){await cloudPush()}else{cloudSetStatus('on','مزامنة مفعّلة — القاعة فارغة')}}cloudSaveCfg();syncModalClose();cloudStartPoll()}catch(e){cloud.connected=false;cloudSetStatus('err','فشل الاتصال — '+(e&&e.message?e.message.slice(0,70):''));cloudToast('فشل الاتصال: '+(e&&e.message?e.message:'تعذر الوصول للشبكة'),'error');if(cloud.mode==='github'&&!(e&&e.fatal))cloudToast('تلميح: افتح "دليل الإعداد" داخل نموذج المزامنة وتأكد من خطوات التوكن','info')}}
 async function cloudPush(initial){if(!cloud.connected)return;if(cloud._pushBusy){cloud._pushQueued=true;return}cloud._pushBusy=true;cloud.suspend=true;const pl=cloudPayload();cloud._lastApplied=pl;cloud.lastWriteAt=Date.now();try{const text=await cloudEnc(pl);await cloudStorePut(text);cloud._lastText=text;cloudSetStatus('on','مزامنة مفعّلة — '+cloud.room);if(cloud._plainWarn&&!cloud._warned){cloud._warned=true;cloudToast('تنبيه: متصفحك لا يدعم التشفير — البيانات تُحفظ داخل مستودعك الخاص فقط','info')}}catch(e){let msg=(e&&e.message)?e.message.slice(0,110):'';const m401=/^HTTP (401|403|404)/.exec(msg);if(cloud.mode==='github'&&m401)msg=ghErrText(parseInt(m401[1],10));cloudSetStatus('err','فشل الحفظ السحابي');cloudToast('تعذر الحفظ في السحابة: '+msg,'error')}finally{cloud._pushBusy=false;cloud.suspend=false;if(cloud._pushQueued){cloud._pushQueued=false;setTimeout(function(){cloudPush()},600)}}}
 function cloudStartPoll(){cloudStopPoll();cloud._pollTimer=setInterval(async function(){if(cloud.suspend||cloud._pushBusy||!cloud.connected||document.hidden)return;try{const text=await cloudStoreGet();if(!text||text===cloud._lastText)return;const v=await cloudDec(text);if(!v)return;if(JSON.stringify(v)===JSON.stringify(cloud._lastApplied))return;cloud._lastText=text;cloudApplyRemote(v,true)}catch(e){}},cloud.mode==='github'?15000:7000)}
 function cloudStopPoll(){if(cloud._pollTimer){clearInterval(cloud._pollTimer);cloud._pollTimer=null}}
-function cloudDisconnect(){cloudStopPoll();cloud.connected=false;cloud.ghSha=null;cloud._lastApplied=null;cloud._lastText=null;cloudSaveCfg();document.getElementById('syncForm').classList.remove('open');document.getElementById('syncConnectBtn').style.display='';document.getElementById('syncDisconnectBtn').style.display='none';cloudSetStatus('','المزامنة السحابية: غير مفعّلة');cloudToast('تم إيقاف المزامنة — البيانات محفوظة محلياً فقط الآن','info')}
+function cloudDisconnect(){cloudStopPoll();cloud.connected=false;cloud.ghSha=null;cloud._lastApplied=null;cloud._lastText=null;cloudSaveCfg();document.getElementById('syncConnectBtn').style.display='';document.getElementById('syncDisconnectBtn').style.display='none';cloudSetStatus('','المزامنة السحابية: غير مفعّلة');cloudToast('تم إيقاف المزامنة — البيانات محفوظة محلياً فقط الآن','info')}
 function cloudPayload(){return{schemaVersion:1,updatedAt:new Date().toISOString(),orders:state.orders,groups:state.groups,notes:state.notes,customSpecialties:state.customSpecialties,maxGroupSize:state.maxGroupSize}}
 function cloudApplyRemote(v,announce){cloud._lastApplied=v;state.orders=v.orders||[];state.groups=v.groups||[];state.notes=v.notes||[];state.customSpecialties=v.customSpecialties||[];if(v.maxGroupSize)state.maxGroupSize=v.maxGroupSize;state.orders.forEach(ensureDefaults);saveData(true);navigate(state.currentView);updateBadges();cloudSetStatus('on','مزامنة مفعّلة — '+cloud.room);if(announce)cloudToast('وصل تحديث من الفريق ('+state.orders.length+' طلب)','success')}
 async function cloudDiagnose(){const lines=[];cloudToast('جارٍ فحص الاتصال...','info');try{const r=await fetchT('https://api.github.com/zen',{method:'GET'},9000);lines.push(r.ok?'✅ الوصول إلى api.github.com يعمل — وضع GitHub متاح من شبكتك':'⚠️ api.github.com رد بحالة HTTP '+r.status)}catch(e){lines.push('❌ لا يمكن الوصول إلى api.github.com — تحقق من اتصال الإنترنت')}const tk=((document.getElementById('ghToken')||{}).value||cloud.ghToken||'').trim();const gu=((document.getElementById('ghUser')||{}).value||cloud.ghUser||'').trim();const gr=((document.getElementById('ghRepo')||{}).value||cloud.ghRepo||'').trim();if(tk&&gu&&gr){const pr=ghParseField(gr);const rn=pr?pr.r:gr;const uu=pr&&pr.u?pr.u:gu;try{const r2=await fetchT('https://api.github.com/repos/'+encodeURIComponent(uu)+'/'+encodeURIComponent(rn),{method:'GET',cache:'no-store',headers:{'Authorization':'Bearer '+tk,'Accept':'application/vnd.github+json'}},9000);if(r2.ok)lines.push('✅ التوكن والمستودع سليمان — المزامنة عبر GitHub جاهزة');else if(r2.status===401)lines.push('❌ التوكن غير صالح أو منتهي — أعد إنشاءه');else if(r2.status===404)lines.push('❌ المستودع غير موجود أو التوكن لا يراه — تأكد من اسم المستخدم والمستودع ومن تحديد المستودع داخل صلاحيات التوكن');else lines.push('⚠️ فحص المستودع رد HTTP '+r2.status)}catch(e){lines.push('❌ تعذر فحص المستودع — مشكلة شبكة')}}else{lines.push('ℹ️ لفحص التوكن: أدخل اسم المستخدم والمستودع والتوكن في النموذج أولاً')}try{const r3=await fetchT((cloud.customDb||DEFAULT_DB_URL)+'/.json?shallow=true',{method:'GET'},8000);if(r3.ok)lines.push('✅ قاعدة Firebase تستجيب — الوضع الاحتياطي متاح أيضاً من شبكتك');else if(r3.status===401||r3.status===403)lines.push('⚠️ القاعدة موجودة لكن قواعدها تمنع القراءة — من Firebase ← Realtime Database ← Rules اجعل read و write = true');else lines.push('⚠️ القاعدة ردت HTTP '+r3.status)}catch(e){lines.push('❌ خوادم Firebase غير متاحة من هذه الشبكة (طبيعي في سوريا) — استخدم وضع GitHub')}const box=document.getElementById('confirmBox');box.className='confirm-box';document.getElementById('confirmIcon').className='fas fa-wrench';document.getElementById('confirmIcon').style.color='var(--info)';document.getElementById('confirmTitle').textContent='تقرير التشخيص';document.getElementById('confirmMsg').innerHTML='نتائج فحص الاتصال الآن:';document.getElementById('confirmExtra').innerHTML='<div style="text-align:right;font-size:.78rem;line-height:2.1">'+lines.map(function(l){return '<div>'+l+'</div>'}).join('')+'</div>';document.getElementById('confirmBtn').textContent='إغلاق';state.confirmCallback=closeConfirm;document.getElementById('confirmDialog').classList.add('open')}
